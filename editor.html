@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="zh-CN" data-surface="editor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Inky · 截图打码</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#fffefa;--ink:#282321;--quiet:#71685e;--rule:#e3ded6;--base:#f6f4ef;--red:#b64128;--pale:#faeae3;--color:#fff;font:14px/1.5 var(--orca-font-sans, "Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif);background:var(--paper);color:var(--ink)}
+[hidden]{display:none!important}
+body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:420px;min-width:0;user-select:none}
+button,input{color:inherit;font:inherit;min-width:0}
+button,.privacy,.brand,#palette,.group,.dims,.exports,.end,header,footer,#tools,#review,#controls{display:flex;align-items:center;gap:8px}
+button{justify-content:center;min-height:38px;padding:7px 12px;background:transparent;border:1px solid transparent;border-radius:8px;font-weight:500;cursor:pointer;transition:background .14s,color .14s;line-height:1.4}
+button:hover:not(:disabled){background:#efece6}
+button:active:not(:disabled){background:#e6e1da}
+button:disabled{opacity:.38;cursor:default}
+button.primary{color:#fff;background:var(--red);padding:9px 18px;font-weight:600;box-shadow:0 1px 2px #5a210c18}
+button.primary:hover:not(:disabled){background:#9f331e}
+button:focus-visible,input:focus-visible,#stage:focus-visible{outline:3px solid #d97355;outline-offset:-2px}
+button[aria-pressed=true],button[aria-pressed=true]:hover:not(:disabled){color:#a6361e;background:var(--pale)}
+i,svg{display:block;flex:none}
+button>*{pointer-events:none}
+button{touch-action:manipulation}
+i svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+header{border-bottom:1px solid var(--rule);padding:13px 26px;gap:16px}
+.brand{font:bold 30px/1 Georgia,serif;letter-spacing:-1.7px;gap:9px}
+.brand svg{color:var(--red);width:34px;height:34px}
+.subtitle{border-left:1px solid var(--rule);padding-left:15px;letter-spacing:.06em}
+.privacy{font-size:13px;gap:6px;color:var(--quiet)}
+.privacy svg{width:15px;height:15px}
+.plain{padding:6px 9px}
+#lang{font-size:13px;border-color:var(--rule);min-height:30px}
+.spacer{flex:1}
+#empty,#stage{background-color:var(--base);background-image:radial-gradient(#ddd8ce 0.85px,transparent 0.95px);background-size:18px 18px;background-position:center}
+#empty{display:grid;place-items:center;flex:1;min-height:300px;position:relative}
+.drop{text-align:center;display:flex;align-items:center;flex-direction:column;padding:20px;max-width:100%;border-radius:18px;background:radial-gradient(ellipse closest-side,#f6f4ef 58%,transparent 100%)}
+.paper{width:min(210px,50vw,30vh)}
+h1{font-size:clamp(21px,3vw,28px);font-weight:600;letter-spacing:.025em;margin:12px 0 8px}
+p{color:var(--quiet);margin:0}
+#pick{margin:26px 0 9px;min-height:48px;font-size:16px;min-width:186px}
+.example{color:var(--quiet);font-size:14px}
+body.over:after{content:"";position:fixed;inset:8px;pointer-events:none;border-radius:12px;border:2px dashed var(--red);background:#bf4a3214}
+#work{flex:1;min-height:0;display:flex;flex-direction:column}
+#tools,#controls,#review{flex-wrap:wrap;padding:11px 24px;gap:10px}
+#tools,#review{border-bottom:1px solid var(--rule)}
+.group{gap:3px}
+.modes{padding:3px;background:#f6f4ef;border-radius:11px}
+.modes button[aria-pressed=true]{background:var(--paper)!important;box-shadow:0 1px 4px #462f1a23}
+.sample{width:17px;height:15px;border-radius:3px;box-shadow:inset 0 0 0 1px #28232120}
+.solid{background:#242223}
+.tiles{background:conic-gradient(#9b8f88 25%,#41393b 0 50%,#afa39c 0 75%,#615756 0) 0 0/10px 10px}
+.color{background:var(--color);border:1px solid #a69f96}
+#palette{gap:4px}
+input{background:var(--paper);border:1px solid #d6d1c9;border-radius:6px}
+#hex{width:84px;font:14px Consolas,monospace;padding:7px}
+#tint{padding:1px;height:34px;width:36px;cursor:pointer}
+.actions button:last-child{margin-left:8px}
+#review{gap:16px;min-height:67px}
+#review span[data-t=inspect]{color:#9e381f}
+#back,#copy,#no{border-color:var(--rule)}
+#stage{position:relative;flex:1;min-height:160px;overflow:auto;overscroll-behavior:contain;display:flex;touch-action:none}
+#sheet{position:relative;margin:auto;flex:none;box-shadow:0 3px 18px #42321f1f,0 0 0 1px #3a29220d;background:repeating-conic-gradient(#eee 0 25%,white 0 50%) 0 0/16px 16px}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#stage.hand,#stage.hand canvas{cursor:grab}
+#stage.grabbing,#stage.grabbing canvas{cursor:grabbing}
+#draft{position:absolute;background:#30251eda;outline:1.5px solid #ed6a45;box-shadow:inset 0 0 0 1px white;pointer-events:none}
+#controls{justify-content:space-between;border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr auto 1fr}
+.dims{gap:14px;flex-wrap:wrap;color:var(--quiet);font-size:13px}
+.dims strong{font:500 13px Consolas,monospace;color:var(--ink)}
+.zoom button{padding:7px 9px}
+#actual{font:14px Consolas,monospace;width:59px}
+#fit{color:var(--quiet)}
+.exports{justify-content:flex-end}
+footer{justify-content:space-between;border-top:1px solid var(--rule);padding:5px 22px;gap:10px;font-size:13px;color:var(--quiet);min-height:47px}
+#note{overflow-wrap:anywhere}
+#note.warn{color:#aa3219;font-weight:600}
+#verify{flex-shrink:0;padding:5px 7px;min-height:34px}
+#verify svg{width:16px}
+dialog{max-width:min(460px,94vw);border:1px solid var(--rule);color:inherit;border-radius:15px;background:var(--paper);padding:24px;box-shadow:0 14px 60px #22120822}
+dialog::backdrop{background:#2c241f5e}
+h2{font-size:19px;margin:0 0 12px}
+dialog p{margin:10px 0}
+.end{margin-top:20px;justify-content:flex-end}
+#results{padding:12px;background:var(--base);font-size:13px;line-height:1.9;white-space:pre-line;border-radius:8px;overflow-wrap:anywhere}
+@media(max-width:920px){
+  .wide{display:none}
+  header,#tools,#controls,#review,footer{padding-left:14px;padding-right:14px}
+  #controls{grid-template-columns:auto 1fr auto}
+  .zoom{justify-content:center}
+  .dims{flex-direction:column;align-items:flex-start;gap:3px}
+  #tools button{padding:7px 9px}
+}
+@media(max-width:710px){
+  body{min-height:530px}
+  header{gap:9px;padding:10px 12px}
+  .subtitle{display:none}
+  .brand{font-size:26px;gap:6px}
+  .brand svg{width:28px;height:28px}
+  #tools,#review,#controls{padding:8px 10px;gap:6px}
+  #tools .spacer{display:none}
+  #tools{justify-content:space-between}
+  #palette{order:3}
+  .actions button:last-child{margin-left:0}
+  #review{justify-content:space-between}
+  #review span[data-t=inspect]{flex-basis:100%;font-size:13px}
+  #controls{display:flex}
+  .zoom{flex:1 1 100%;order:-1}
+  .zoom button{min-height:40px;min-width:40px}
+  .exports button{padding:9px 12px;min-height:42px}
+  footer{font-size:12px;padding:7px 10px}
+  #verify{gap:5px}
+}
+@media(max-width:485px){
+  .modes{width:100%;gap:0}
+  .modes button{flex:1;gap:6px;padding:7px 3px!important;font-size:13px}
+  .actions{margin-left:auto;order:4;gap:0}
+  .actions button{min-width:39px}
+  .drop{padding:12px}
+  .privacy{font-size:12px}
+  #tools{gap:3px}
+  #note{flex:1}
+  .exports button{font-size:13px;gap:6px}
+  #copy i{display:none}
+  #dims{font-size:12px}
+  #verify{padding:4px}
+  #sheet{box-shadow:0 1px 6px #42321f19}
+  #review strong{font-size:14px}
+  body{min-height:570px}
+}
+@media(max-width:355px){
+  header{gap:5px;padding:7px}
+  .privacy span,#clear i,.sample.color{display:none}
+  .zoom{gap:0}
+  #controls{gap:3px}
+  .exports{gap:5px}
+  .exports button{padding:8px}
+  .exports i{display:none}
+  #verify span{display:none}
+  #verify{padding:8px}
+  #hex{width:75px;padding:5px}
+  #tint{width:30px}
+  #tools .actions button{padding:7px 5px}
+  .sample{width:13px}
+  dialog{padding:15px}
+}
+@media(max-width:280px){
+  body{min-height:645px}
+  .modes i{display:none}
+  .zoom{flex-wrap:wrap}
+  .exports{flex:1 1 100%}
+  .exports button{flex:1}
+  .dims{flex-direction:row;width:100%;justify-content:space-between}
+  #proof{font-size:12px}
+}
+@media(max-height:520px){
+  body{height:auto;min-height:100dvh}
+  #stage{min-height:260px}
+  .paper{width:102px}
+  #pick{margin:14px 0 5px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="currentColor"/><g fill="#fffaf4" transform="rotate(-12 18 18)"><rect x="7" y="10" width="22" height="6" rx="2"/><rect x="7" y="19" width="16" height="6" rx="2"/></g></svg>Inky</div>
+  <span class="subtitle" data-t="title"></span>
+  <div class="spacer"></div>
+  <span class="privacy"><i data-i="lock"></i><span data-t="local"></span></span>
+  <button id="lang" class="plain"></button>
+  <button id="close" class="plain" hidden data-tip="close"><i data-i="x"></i><span class="wide" data-t="close"></span></button>
+</header>
+<main id="empty">
+  <section class="drop">
+    <svg class="paper" viewBox="0 0 206 148" aria-hidden="true">
+      <g fill="#f0e6db" stroke="#bfaa95" stroke-width="1.6" transform="rotate(9 98 80)">
+        <rect x="49" y="18" rx="10" width="120" height="105"/>
+      </g>
+      <g transform="rotate(-6 98 73)">
+        <rect x="33" y="23" width="124" height="103" rx="10" fill="#fffefa" stroke="#685f56" stroke-width="1.8"/>
+        <path d="M33 48H157" fill="none" stroke="#685f56" stroke-width="1.6"/>
+        <path d="M45 36h1m8 0h1m8 0h1" stroke="#bf4a32" stroke-width="5" stroke-linecap="round"/>
+        <path d="M51 64h34m9 0h30M51 103h52m9 0h17" stroke="#c2b8af" stroke-width="5" stroke-linecap="round"/>
+        <rect x="48" y="77" width="90" height="13" rx="2" fill="#292425"/>
+        <rect x="42" y="71" width="102" height="25" rx="2" stroke="#c4472d" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>
+        <path d="M133 85l4 34 9-10 10 14 7-5-10-14 12-4Z" stroke="#fff" stroke-width="2" stroke-linejoin="round" fill="#b74029"/>
+      </g>
+    </svg>
+    <h1 data-t="drop"></h1>
+    <p data-t="paste"></p>
+    <button id="pick" class="primary"><i data-i="open"></i><span data-t="pick"></span></button>
+    <button id="demo" class="example"><i data-i="terminal"></i><span data-t="demo"></span></button>
+    <input type="file" id="file" hidden accept="image/png,image/jpeg,image/webp">
+  </section>
+</main>
+<section id="work" hidden>
+  <div id="tools">
+    <div class="group modes" role="group">
+      <button data-mode="solid" aria-pressed="true"><i class="sample solid"></i><span data-t="solid"></span></button>
+      <button data-mode="tiles" aria-pressed="false"><i class="sample tiles"></i><span data-t="tiles"></span></button>
+      <button data-mode="color" aria-pressed="false"><i class="sample color"></i><span data-t="color"></span></button>
+    </div>
+    <div id="palette" hidden><input type="color" id="tint" value="#ffffff" data-tip="choose">
+      <input type="text" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="7" value="#ffffff" id="hex" data-tip="hex"></div>
+    <div class="spacer"></div>
+    <div class="group actions">
+      <button id="undo" data-tip="undo"><i data-i="undo"></i><span class="wide" data-t="undo"></span></button>
+      <button id="redo" data-tip="redo"><i data-i="redo"></i><span class="wide" data-t="redo"></span></button>
+      <button id="clear"><i data-i="clear"></i><span data-t="clear"></span></button>
+    </div>
+  </div>
+  <div id="review" hidden>
+    <button id="back"><i data-i="back"></i><span data-t="back"></span></button>
+    <strong data-t="review"></strong>
+    <span data-t="inspect"></span>
+  </div>
+  <div id="stage" tabindex="0">
+    <div id="sheet"><canvas id="picture"></canvas><div id="draft" hidden></div></div>
+  </div>
+  <div id="controls">
+    <div class="dims"><strong id="dims"></strong><span id="count"></span></div>
+    <div class="zoom group">
+      <button id="pan" data-tip="pan" aria-pressed="false"><i data-i="hand"></i></button>
+      <button id="minus" data-tip="minus"><i data-i="minus"></i></button>
+      <button id="actual" data-tip="actual"></button>
+      <button id="plus" data-tip="plus"><i data-i="plus"></i></button>
+      <button id="fit" data-tip="fit"><i data-i="fit"></i><span data-t="fit"></span></button>
+    </div>
+    <div class="exports">
+      <button id="preview" class="primary"><span data-t="preview"></span><i data-i="forward"></i></button>
+      <button id="copy" hidden><i data-i="copy"></i><span data-t="copy"></span></button>
+      <button id="save" hidden class="primary"><i data-i="save"></i><span data-t="save"></span></button>
+    </div>
+  </div>
+</section>
+<footer><span id="note" role="status" aria-live="polite"></span><button id="verify"><i data-i="check"></i><span data-t="verify"></span></button></footer>
+<dialog id="question" aria-labelledby="questionText">
+  <h2 id="questionText"></h2>
+  <p data-t="forget"></p>
+  <div class="end"><button id="no" data-t="cancel"></button><button class="primary" id="yes" data-t="continue"></button></div>
+</dialog>
+<dialog id="proof" aria-labelledby="proofTitle">
+  <h2 id="proofTitle" data-t="proof"></h2>
+  <p data-t="method"></p>
+  <div id="results" role="status"></div>
+  <p data-t="scope"></p>
+  <div class="end"><button class="primary" id="done" data-t="done"></button></div>
+</dialog>
+<script>
+'use strict'
+;(() => {
+function engine() {
+  const clamp = (a, max) => Math.min(max, Math.max(0, a))
+  function checkSize(w, h) {
+    if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 ||
+        Math.max(w,h) > 16384 || w*h > 20_000_000) throw Error('size')
+  }
+  function project(clientX, clientY, bounds, w, h) {
+    return [(clientX-bounds.left) * w / bounds.width, (clientY-bounds.top) * h / bounds.height]
+  }
+  function rect([ax,ay],[bx,by],w,h) {
+    if (![ax,ay,bx,by].every(Number.isFinite) || ax === bx || ay === by) return null
+    const x = clamp(Math.floor(Math.min(ax,bx)),w), y = clamp(Math.floor(Math.min(ay,by)),h)
+    const r = clamp(Math.ceil(Math.max(ax,bx)),w), b = clamp(Math.ceil(Math.max(ay,by)),h)
+    return r > x && b > y ? {x,y,r,b} : null
+  }
+
+  // Fixed cell size, seed and swatches. Never sample pixels, filenames or image identity.
+  const palette = [0x292527,0x413b3c,0x51474a,0x665b5b,0x7c706c,0x988782,0xb1a09a]
+  const cell = 12
+  function tile(i,j) {
+    let v = 0x359abb32 ^ Math.imul(i,0x1f123bb5) ^ Math.imul(j,0x5f356495)
+    v = Math.imul(v ^ v >>> 16,0x7feb352d)
+    v = Math.imul(v ^ v >>> 15,0x846ca68b)
+    return palette[((v ^ v >>> 16) >>> 0) % palette.length]
+  }
+  function fill(bytes, w, {x,y,r,b}, rgb) {
+    // No source-over, filter, path, transparency or interpolation.
+    for (let j=y; j<b; j++) {
+      let p = (w*j+x)*4
+      for (let i=x; i<r; i++) {
+        bytes[p++] = rgb >>> 16
+        bytes[p++] = rgb >>> 8 & 255
+        bytes[p++] = rgb & 255
+        bytes[p++] = 255
+      }
+    }
+  }
+  function paint(data, w, h, zones) {
+    checkSize(w,h)
+    if (data.length !== w*h*4) throw Error('pixels')
+    for (const z of zones) {
+      if (![z.x,z.y,z.r,z.b].every(Number.isInteger) || z.x<0 || z.y<0 ||
+          z.r>w || z.b>h || z.r<=z.x || z.b<=z.y) throw Error('rect')
+      fill(data,w,z,0x242223) // Erase *all* RGBA before applying a finish.
+    }
+    for (const z of zones) {
+      if (z.mode==='tiles') {
+        for (let y=z.y; y<z.b; y+=cell-y%cell) {
+          for (let x=z.x; x<z.r; x+=cell-x%cell) {
+            const r=Math.min(z.r,x+cell-x%cell), b=Math.min(z.b,y+cell-y%cell)
+            fill(data,w,{x,y,r,b},tile(Math.floor(x/cell),Math.floor(y/cell)))
+          }
+        }
+      } else if (z.mode==='color' && /^#[0-9a-f]{6}$/i.test(z.color)) {
+        fill(data,w,z,parseInt(z.color.slice(1),16))
+      } else if (z.mode==='solid') fill(data,w,z,0x242223)
+      else throw Error('style')
+    }
+    return data
+  }
+
+  // Write only a fresh IHDR, IDAT and IEND. Preserve straight RGBA, even at low alpha.
+  const signature = new Uint8Array([137,80,78,71,13,10,26,10])
+  const table = Uint32Array.from({length:256}, (_,i)=>{
+    for (let n=0;n<8;n++) i = i&1 ? 0xedb88320 ^ (i>>>1) : i>>>1
+    return i
+  })
+  function crc(bytes) {
+    let c = -1
+    for (let i=0;i<bytes.length;i++) c = (c>>>8) ^ table[(c^bytes[i])&255]
+    return (c ^ -1)>>>0
+  }
+  function chunk(tag, bytes=new Uint8Array()) {
+    const out = new Uint8Array(12+bytes.length), v = new DataView(out.buffer)
+    v.setUint32(0,bytes.length)
+    out.set(new TextEncoder().encode(tag),4)
+    out.set(bytes,8)
+    v.setUint32(out.length-4,crc(out.subarray(4,-4)))
+    return out
+  }
+  async function encode(rgba,w,h) {
+    checkSize(w,h)
+    if (rgba.length !== w*h*4) throw Error('pixels')
+    const hdr = new Uint8Array(13), v = new DataView(hdr.buffer)
+    v.setUint32(0,w)
+    v.setUint32(4,h)
+    hdr.set([8,6],8)
+    const stride=w*4+1, rows=new Uint8Array(stride*h)
+    for (let y=0;y<h;y++) rows.set(rgba.subarray(y*w*4,(y+1)*w*4),y*stride+1)
+    const stream = new Blob([rows]).stream().pipeThrough(new CompressionStream('deflate'))
+    const buf = await new Response(stream).arrayBuffer()
+    return new Blob([signature,chunk('IHDR',hdr),chunk('IDAT',new Uint8Array(buf)),chunk('IEND')],{type:'image/png'})
+  }
+  function paeth(a,b,c) {
+    const p=a+b-c, x=Math.abs(p-a), y=Math.abs(p-b), z=Math.abs(p-c)
+    return x<=y && x<=z ? a : y<=z ? b : c
+  }
+  // Fast path for typical screenshots. Other layouts are left to the browser decoder.
+  async function png(bytes) {
+    if (!signature.every((n,i)=>bytes[i]===n)) return null
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+    const w=view.getUint32(16), h=view.getUint32(20)
+    checkSize(w,h)
+    const channels=bytes[25]===6 ? 4 : bytes[25]===2 ? 3 : 0
+    if (bytes[24]!==8 || !channels || bytes[26] || bytes[27] || bytes[28]) return null
+    let ended=false
+    const parts=[]
+    for (let pos=8; pos<bytes.length;) {
+      const n=view.getUint32(pos), end=pos+8+n
+      const tag=String.fromCharCode(...bytes.subarray(pos+4,pos+8))
+      if (pos===8 && (tag!=='IHDR'||n!==13)) throw Error('header')
+      if (['tRNS','eXIf','acTL'].includes(tag)) return null
+      if (end+4>bytes.length || crc(bytes.subarray(pos+4,end))!==view.getUint32(end)) throw Error('crc')
+      if (tag==='IDAT') parts.push(bytes.subarray(pos+8,end))
+      if (tag==='IEND') { ended=true; break }
+      pos=end+4
+    }
+    if (!ended || !parts.length) throw Error('png')
+    const stride=w*channels+1, rows=new Uint8Array(stride*h)
+    const reader=new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate')).getReader()
+    let offset=0
+    while (true) {
+      const {done,value}=await reader.read()
+      if (done) break
+      if (offset+value.length>rows.length) { await reader.cancel(); throw Error('length') }
+      rows.set(value,offset)
+      offset+=value.length
+    }
+    if (offset!==rows.length) throw Error('length')
+    const data=new Uint8ClampedArray(w*h*4)
+    for (let y=0;y<h;y++) {
+      const start=y*stride, f=rows[start]
+      if (f>4) throw Error('filter')
+      for (let i=start+1; f && i<start+stride; i++) {
+        const a=i>start+channels?rows[i-channels]:0
+        const b=y?rows[i-stride]:0, c=y && i>start+channels?rows[i-stride-channels]:0
+        rows[i]+=f===1?a:f===2?b:f===3?(a+b)>>>1:paeth(a,b,c)
+      }
+      if (channels===4) data.set(rows.subarray(start+1,start+stride),y*w*4)
+      else for (let i=start+1,p=y*w*4; i<start+stride; i+=3) {
+        data[p++]=rows[i]; data[p++]=rows[i+1]; data[p++]=rows[i+2]; data[p++]=255
+      }
+    }
+    return {data,w,h}
+  }
+  return {rect,project,checkSize,paint,encode,png}
+}
+const $=id=>document.getElementById(id)
+const ui={
+  title:['截图打码','Redact'],
+  local:['仅本地处理','Local only'],
+  close:['关闭图片','Close image'],
+  drop:['把截图拖到这里','Drop a screenshot here'],
+  paste:['也可以直接粘贴图片，支持 PNG、JPG 和 WebP','Or paste an image · PNG, JPG or WebP'],
+  pick:['选择图片','Open image'],
+  demo:['试用终端示例','Try terminal demo'],
+  empty:['手动框选遮挡。关闭后不保留图片或编辑记录。','Mark areas by hand. Images and edits are discarded on close.'],
+  edit:['拖动框选要遮挡的内容。请多留一点边距。','Drag to cover sensitive details. Allow a little extra space.'],
+  example:['虚构示例已遮挡一处。试着再盖住地址和编号。','One demo field is covered. Try marking the address and reference.'],
+  inspect:['请放大检查四边，确认上下文没有泄露信息。','Zoom in. Check every edge and the surrounding context.'],
+  solid:['实心','Solid'],tiles:['拟马赛克','Tiles'],color:['填色','Fill'],
+  choose:['手动选色','Pick fill color'],hex:['输入六位十六进制颜色','Six-digit hex color'],
+  badHex:['颜色需要六位，例如 #ffffff。','Enter six hex digits, e.g. #ffffff.'],
+  undo:['撤销','Undo'],redo:['重做','Redo'],clear:['清空','Clear'],
+  back:['继续编辑','Back to edits'],review:['成品预览','PNG preview'],
+  minus:['缩小','Zoom out'],plus:['放大','Zoom in'],actual:['原始比例','Actual size'],fit:['适配','Fit'],
+  pan:['平移画布','Pan canvas'],move:['拖动平移，再点手掌可继续框选。','Drag to pan. Press the hand again to draw.'],
+  preview:['预览成品','Preview'],copy:['复制成品','Copy'],save:['另存 PNG','Save PNG'],
+  verify:['验证打码','Run test'],proof:['打码验证','Redaction test'],
+  method:['用两张仅框内文字不同的合成图，逐字节比较导出的 PNG。再改动框外一个像素，结果应不同。','Compare PNG bytes from two synthetic images differing only inside the box. Then change one outside pixel. The result should differ.'],
+  scope:['仅验证这组样本和设置。不会检查你的图片，也无法判断遗漏或上下文线索。','Applies only to these samples and settings. Does not inspect your image or detect missed clues.'],
+  done:['关闭','Close'],running:['正在比较…','Comparing…'],passed:['一致，反例不同','match, control differs'],fail:['验证失败','Test failed'],
+  replace:['替换当前图片？','Replace this image?'],leave:['关闭当前图片？','Close this image?'],
+  forget:['当前图片和编辑记录将从这里移除。请先另存需要的成品。','This discards the image and edits. Save your PNG first if needed.'],
+  cancel:['取消','Cancel'],continue:['确定','Confirm'],
+  preparing:['正在生成原尺寸 PNG…','Preparing full-size PNG…'],reading:['正在读取图片…','Opening image…'],
+  format:['请选择有效的 PNG、JPG 或 WebP 图片。','Choose a valid PNG, JPG or WebP.'],
+  size:['图片过大。上限 64 MiB、2000 万像素，单边最多 16384 px。','Limit is 64 MiB, 20 MP and 16,384 px per side.'],
+  limit:['操作过多，请先撤销部分遮挡。','Too many edits. Undo some areas first.'],
+  native:['原尺寸扁平 PNG，不含编辑记录。','Full-size flattened PNG without edit history.'],
+  blocked:['此环境无法复制，请另存 PNG。','Copy unavailable here. Save the PNG instead.'],
+  noSave:['此宿主没有另存接口，请改用独立 HTML 重新处理。','No host save dialog. Use the standalone HTML to edit and save.'],
+  download:['已请求下载，请在浏览器确认文件。','Download requested. Check your browser for the file.'],
+  saving:['等待另存结果…','Waiting for the save dialog…'],saved:['已另存 PNG。','PNG saved.'],cancelled:['已取消另存。','Save cancelled.'],
+  saveError:['另存未完成，请重试或改用独立 HTML。','Save did not complete. Retry or use the standalone HTML.'],
+  bigPng:['成品超过宿主 64 MiB 限制，请改用独立 HTML。','PNG exceeds the host’s 64 MiB limit. Use the standalone HTML.'],
+  copying:['正在复制…','Copying…'],copied:['已复制成品 PNG。','PNG copied.'],
+  failed:['未能生成成品。请换用新版浏览器或较小的图片。','Could not prepare PNG. Try a modern browser or smaller image.'],
+  noMask:['请先框选要遮挡的内容。','Mark a rectangle first.'],
+  flat:['拟马赛克采用固定色板，不从图片取色。','Tiles use a fixed palette, independent of the image.'],
+  manual:['手动选择背景色，拖动框选填充区域。','Choose a background color, then drag to fill.'],
+  unsupported:['当前环境缺少 PNG 编解码支持，请换用新版浏览器。','PNG codec unavailable. Use a modern browser.'],
+  original:['关闭时将丢弃图片和编辑记录。','Closing discards the image and edits.']
+}
+if(document.documentElement.dataset.surface==='panel'){
+  ui.drop=['粘贴或选择截图','Paste or open a screenshot']
+  ui.paste=['按 Ctrl+V 粘贴，或点击选择图片；支持 PNG、JPG 和 WebP','Press Ctrl+V in the Orca panel, or open a file · PNG, JPG or WebP']
+}
+const paths={
+  lock:'M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+  x:'M6 6l12 12M6 18 18 6',
+  open:'M3 7V5h7l2 2h9v12H3V7 M12 11v5m-2.5-2.5h5',
+  terminal:'M3 4h18v16H3z M7 9l3 3-3 3 M13 15h4',
+  undo:'M9 5 3 11l6 6M3 11h11q7 0 7 8',
+  redo:'M15 5l6 6-6 6M21 11H10q-7 0-7 8',
+  clear:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7m4-7v7',
+  back:'M21 12H3m7-7-7 7 7 7',forward:'M3 12h18m-7-7 7 7-7 7',
+  hand:'M8 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v6c0 5-2 8-7 8-3 0-5-1-7-4l-3-5c-1-2 1-3 2-2l3 3z',
+  plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+  fit:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+  copy:'M8 8h12v13H8z M16 5V3H4v13h1',
+  save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  check:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5z M8 12l3 3 5-6'
+}
+for (const i of document.querySelectorAll('[data-i]')) {
+  i.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i.dataset.i]+'"/></svg>'
+}
+let lang=0, message='empty', warning=false
+const t=key=>ui[key][lang]
+function note(key,warn=false) {
+  message=key
+  warning=warn
+  $('note').textContent=t(key)
+  $('note').classList.toggle('warn',warn)
+}
+function localize(){
+  document.documentElement.lang=lang?'en':'zh-CN'
+  document.title='Inky · '+t('title')
+  $('lang').textContent=lang?'中文':'EN'
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent=t(el.dataset.t)
+  for (const el of document.querySelectorAll('[data-tip],#verify')) {
+    el.title=t(el.dataset.tip||'verify')
+    el.setAttribute('aria-label',el.title)
+  }
+  note(message,warning)
+  update()
+}
+$('lang').onclick=()=>{lang=1-lang;localize()}
+
+function example() {
+  const el=document.createElement('canvas'), w=1200, h=664
+  el.width=w;el.height=h
+  const c=el.getContext('2d')
+  c.fillStyle='#222327';c.fillRect(0,0,w,h)
+  c.fillStyle='#313238';c.fillRect(0,0,w,74)
+  ;['#ea886d','#e7bc74','#95c7a0'].forEach((s,i)=>{
+    c.fillStyle=s;c.beginPath();c.arc(40+32*i,37,9,0,Math.PI*2);c.fill()
+  })
+  function text(s,x,y,color='#f3eee6',size=32){
+    c.fillStyle=color
+    c.font=size+'px Consolas, "Courier New", monospace'
+    c.fillText(s,x,y)
+  }
+  text('Terminal  /  example',458,46,'#d4d3d5',26)
+  text('>',50,157,'#a5d9bc')
+  text('preview --local',96,157)
+  text('Ready',50,228,'#a5d9bc')
+  text('sample data · offline',214,228,'#b6b4b9',30)
+  c.fillStyle='#3d3e44';c.fillRect(50,271,1100,2)
+  ;['Contact','Address','Reference'].forEach((label,i)=>text(label,50,346+i*71,'#bdbbc3'))
+  text('demo@example.com',318,346,'#eebf9a')
+  text('203.0.113.10',318,417,'#eebf9a')
+  text('DEMO-2048',318,488,'#eebf9a')
+  text('>',50,598,'#a5d9bc')
+  c.fillStyle='#f5eee3';c.fillRect(96,571,16,33)
+  return {data:c.getImageData(0,0,w,h).data,w,h,initial:[{x:305,y:305,r:652,b:362,mode:'tiles'}]}
+}
+
+async function verify() {
+  const out=$('results')
+  $('proof').showModal()
+  out.textContent=t('running')
+  $('verify').disabled=true
+  try {
+    const c=document.createElement('canvas')
+    const w=c.width=256,h=c.height=84,ctx=c.getContext('2d')
+    const box=core.rect([222.3,63.8],[30.7,17.4],w,h)
+    function make(value) {
+      ctx.fillStyle='#f7f7fa';ctx.fillRect(0,0,w,h)
+      ctx.font='23px monospace';ctx.fillStyle='#312f2f';ctx.fillText(value,54,49)
+      return ctx.getImageData(0,0,w,h).data
+    }
+    const a=make('example-01'), b=make('example-42'), other=b.slice()
+    other[0]=7
+    const same=(p,q)=>p.length===q.length && p.every((n,i)=>n===q[i])
+    if (same(a,b)) throw Error('pair')
+    const lines=[]
+    for (const mode of ['solid','color','tiles']) {
+      async function produce(src) {
+        const data=core.paint(src.slice(),w,h,[{...box,mode,color:'#f7f7fa'}])
+        return new Uint8Array(await (await core.encode(data,w,h)).arrayBuffer())
+      }
+      const p=await produce(a), q=await produce(b), r=await produce(other)
+      const match=same(p,q) && !same(q,r)
+      lines.push(t(mode)+' · '+(match?t('passed'):t('fail'))+' · '+p.length+' B')
+    }
+    out.textContent=lines.join('\n')
+  } catch {out.textContent=t('fail')}
+  finally {$('verify').disabled=false}
+}
+
+const core=engine(), surface=document.documentElement.dataset.surface, panel=surface==='panel', hosted=panel||surface==='editor'
+const stage=$('stage'), sheet=$('sheet'), canvas=$('picture')
+const ctx=canvas.getContext('2d')
+const limit=64*1024*1024
+let source=null, zones=[], past=[], future=[], result=null
+let mode='solid', drag=null, hand=false, zoom=null, busy=false
+let copyBlocked=false
+const canCopy=()=>!copyBlocked && typeof ClipboardItem==='function' && typeof navigator.clipboard?.write==='function'
+const canSave=()=>!hosted || !!(window.orca?.files?.saveAs && (!window.orca?.host?.has || window.orca.host.has('files.saveAs')))
+const modal=()=>$('question').open || $('proof').open
+function update(){
+  const editing=source && !result
+  $('empty').hidden=!!source
+  $('work').hidden=!source
+  $('close').hidden=!source
+  $('tools').hidden=!editing
+  $('review').hidden=!result
+  $('preview').hidden=!!result
+  $('copy').hidden=!result
+  $('save').hidden=!result
+  $('pan').hidden=!!result
+  $('pan').setAttribute('aria-pressed',String(hand))
+  stage.classList.toggle('hand',hand || !!result)
+  $('palette').hidden=mode!=='color'
+  for(const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
+  for(const id of ['close','back','demo','pick','clear','undo','redo','preview','save','copy','pan']) $(id).disabled=busy
+  $('undo').disabled ||=!past.length
+  $('redo').disabled ||=!future.length
+  $('clear').disabled ||=!zones.length
+  $('preview').disabled ||=!zones.length
+  $('save').disabled ||=!canSave() || (hosted && result?.blob.size>limit)
+  $('copy').disabled ||=!canCopy()
+  $('copy').title=canCopy()?t('copy'):t('blocked')
+  $('save').title=canSave()?t('save'):t('noSave')
+  $('count').textContent=lang?zones.length+' marked':zones.length+' 处遮挡'
+  $('dims').textContent=source?source.w+' × '+source.h:''
+}
+function idleNote() {
+  if (!source) return note('empty')
+  if (result) {
+    if (!canSave()) return note('noSave',true)
+    if (hosted && result.blob.size>limit) return note('bigPng',true)
+    return note(canCopy()?'native':'blocked')
+  }
+  note(hand?'move':mode==='tiles'?'flat':mode==='color'?'manual':zones.length?'edit':'noMask')
+}
+function block(flag){ busy=flag; update() }
+function ask(key,action){
+  cancelDrag()
+  $('questionText').textContent=t(key)
+  const dialog=$('question')
+  const cleanup=()=>{ $('yes').onclick=$('no').onclick=dialog.oncancel=null }
+  dialog.oncancel=cleanup
+  $('no').onclick=()=>{cleanup();dialog.close()}
+  $('yes').onclick=()=>{cleanup();dialog.close();action()}
+  dialog.showModal()
+}
+function cancelDrag(){
+  const old=drag
+  drag=null
+  if (old && stage.hasPointerCapture(old.id)) stage.releasePointerCapture(old.id)
+  $('draft').hidden=true
+  stage.classList.remove('grabbing')
+}
+function discard(){
+  cancelDrag()
+  source?.data.fill(0)
+  source=result=zoom=null
+  past=[];future=[];zones=[];hand=false;copyBlocked=false
+  canvas.width=canvas.height=1
+  $('file').value=''
+  $('hex').value=$('tint').value='#ffffff'
+  document.documentElement.style.setProperty('--color','#ffffff')
+  mode='solid'
+  update()
+  idleNote()
+}
+function fitScale(){
+  if (!source) return 1
+  const m=stage.offsetWidth<500?20:64
+  return Math.max(0.001,Math.min(1,(stage.offsetWidth-m)/source.w,(stage.offsetHeight-m)/source.h))
+}
+function layout(){
+  if (!source || !stage.offsetWidth) return
+  const s=zoom??fitScale()
+  sheet.style.width=source.w*s+'px'
+  sheet.style.height=source.h*s+'px'
+  canvas.style.imageRendering=s>1?'pixelated':'auto'
+  $('actual').textContent=(s<.1?(s*100).toFixed(1):Math.round(s*100))+'%'
+  $('minus').disabled=s<=fitScale()+1e-6
+  $('plus').disabled=s>=16
+  $('fit').setAttribute('aria-pressed',String(zoom===null))
+}
+function resize(value){
+  if (!source || drag) return
+  const before=canvas.getBoundingClientRect(), view=stage.getBoundingClientRect()
+  const cx=view.left+stage.clientWidth/2, cy=view.top+stage.clientHeight/2
+  const ax=(cx-before.left)/before.width, ay=(cy-before.top)/before.height
+  zoom=value===null?null:Math.min(16,Math.max(fitScale(),value))
+  layout()
+  const next=canvas.getBoundingClientRect()
+  stage.scrollBy(next.left+ax*next.width-cx,next.top+ay*next.height-cy)
+}
+new ResizeObserver(()=>{cancelDrag();layout()}).observe(stage)
+$('plus').onclick=()=>resize((zoom??fitScale())*1.5)
+$('minus').onclick=()=>resize((zoom??fitScale())/1.5)
+$('fit').onclick=()=>resize(null)
+$('actual').onclick=()=>resize(1)
+$('pan').onclick=()=>{cancelDrag();hand=!hand;update();idleNote()}
+function redacted(){
+  return core.paint(source.data.slice(),source.w,source.h,zones)
+}
+function draw(data=redacted()){
+  ctx.putImageData(new ImageData(data,source.w,source.h),0,0)
+}
+function show(image){
+  discard()
+  source=image
+  canvas.width=source.w;canvas.height=source.h
+  if (image.initial) {past=[[]];zones=image.initial}
+  update();layout();draw()
+  note(image.initial?'example':'edit')
+}
+function apply(next){
+  if (zones.length>=300 && next.length>zones.length) return note('limit',true)
+  past.push(zones)
+  if (past.length>300) past.shift()
+  future=[];zones=next
+  draw();update();idleNote()
+}
+function historyStep(from,to){
+  if (!source || busy || result || drag || !from.length) return
+  to.push(zones)
+  zones=from.pop()
+  draw();update();idleNote()
+}
+$('clear').onclick=()=>{cancelDrag();apply([])}
+$('undo').onclick=()=>historyStep(past,future)
+$('redo').onclick=()=>historyStep(future,past)
+$('close').onclick=()=>ask('leave',discard)
+for (const button of document.querySelectorAll('[data-mode]')) {
+  button.onclick=()=>{
+    cancelDrag();mode=button.dataset.mode;hand=false
+    update();idleNote()
+  }
+}
+function color(value){
+  if (!/^#?[a-f\d]{6}$/i.test(value)) {note('badHex',true);return false}
+  value='#'+value.replace('#','').toLowerCase()
+  $('hex').value=$('tint').value=value
+  document.documentElement.style.setProperty('--color',value)
+  idleNote()
+  return true
+}
+$('tint').oninput=e=>color(e.target.value)
+$('hex').onchange=e=>{if(!color(e.target.value)) e.target.value=$('tint').value}
+function point(e) {
+  return core.project(e.clientX,e.clientY,canvas.getBoundingClientRect(),source.w,source.h)
+}
+function selection(e) {
+  return core.rect(drag.start,point(e),source.w,source.h)
+}
+stage.addEventListener('touchstart',e=>{if(e.cancelable) e.preventDefault()},{passive:false})
+stage.onpointerdown=e=>{
+  if (!source || busy || drag || !e.isPrimary || e.button!==0 && e.button!==1) return
+  const pan=hand || result || e.button===1
+  if (!pan && e.target!==canvas) return
+  stage.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,start:point(e),pan:!!pan,cx:e.clientX,cy:e.clientY,left:stage.scrollLeft,top:stage.scrollTop}
+  stage.classList.toggle('grabbing',!!pan)
+  if (e.pointerType!=='touch') e.preventDefault()
+}
+stage.onpointermove=e=>{
+  if (drag?.id!==e.pointerId) return
+  if (drag.pan) {
+    stage.scrollTo(drag.left+drag.cx-e.clientX,drag.top+drag.cy-e.clientY)
+    return
+  }
+  const a=selection(e), d=$('draft')
+  d.hidden=!a
+  if (!a) return
+  d.style.left=a.x/source.w*100+'%'
+  d.style.top=a.y/source.h*100+'%'
+  d.style.width=(a.r-a.x)/source.w*100+'%'
+  d.style.height=(a.b-a.y)/source.h*100+'%'
+}
+stage.onpointerup=e=>{
+  if (drag?.id!==e.pointerId) return
+  const box=!drag.pan && selection(e)
+  cancelDrag()
+  if (box) apply([...zones,{...box,mode,color:$('tint').value}])
+}
+stage.onlostpointercapture=stage.onpointercancel=e=>{if (e.pointerId===drag?.id) cancelDrag()}
+window.addEventListener('blur',cancelDrag)
+document.addEventListener('keydown',e=>{
+  if (modal() || busy || e.target.tagName==='INPUT') return
+  if (e.key==='Escape') {
+    if(drag) cancelDrag()
+    else if (result) $('back').click()
+    else if (hand) $('pan').click()
+  }
+  if (!source || result || !(e.ctrlKey||e.metaKey)) return
+  const key=e.key.toLowerCase()
+  if (key==='z'||key==='y') {
+    e.preventDefault()
+    $(key==='y'||e.shiftKey?'redo':'undo').click()
+  }
+})
+
+async function decode(file){
+  if (!file || file.size>limit) throw Error(file?'size':'format')
+  const bytes=new Uint8Array(await file.arrayBuffer())
+  const png=await core.png(bytes)
+  if (png) return png
+  const header=String.fromCharCode(...bytes.subarray(0,12))
+  if (!header.startsWith('\x89PNG\r\n\x1a\n') && !header.startsWith('\xff\xd8\xff') &&
+      !(header.startsWith('RIFF') && header.slice(8)==='WEBP')) throw Error('format')
+  const bitmap=await createImageBitmap(file)
+  try {
+    const {width:w,height:h}=bitmap
+    core.checkSize(w,h)
+    const temp=document.createElement('canvas')
+    temp.width=w;temp.height=h
+    const c=temp.getContext('2d')
+    c.drawImage(bitmap,0,0)
+    const data=c.getImageData(0,0,w,h).data
+    temp.width=temp.height=1
+    return {data,w,h}
+  } finally {bitmap.close()}
+}
+function load(file) {
+  if (!file || busy || modal()) return
+  const open=async()=>{
+    cancelDrag();block(true);note('reading')
+    try {show(await decode(file))}
+    catch (e){note(e.message==='size'?'size':'format',true)}
+    finally {block(false)}
+  }
+  if (source) ask('replace',open)
+  else open()
+}
+$('pick').onclick=()=>$('file').click()
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';load(f)}
+$('demo').onclick=()=>show(example())
+function imageFrom(data){
+  if (!data) return null
+  for (const f of data.files||[]) if (f.type.startsWith('image/')) return f
+  for (const item of data.items||[]) if (item.kind==='file' && item.type.startsWith('image/')){
+    const f=item.getAsFile(); if (f) return f
+  }
+  for (const f of data.files||[]) if (/\.(png|jpe?g|webp)$/i.test(f.name||'')) return f
+  return null
+}
+document.addEventListener('paste',e=>{
+  const f=imageFrom(e.clipboardData)
+  if (f) {e.preventDefault();load(f)}
+})
+document.addEventListener('dragover',e=>{
+  e.preventDefault()
+  if (!busy && !modal()) document.body.classList.add('over')
+})
+document.addEventListener('dragleave',e=>{if (!e.relatedTarget) document.body.classList.remove('over')})
+document.addEventListener('drop',e=>{
+  e.preventDefault()
+  document.body.classList.remove('over')
+  const f=imageFrom(e.dataTransfer)||e.dataTransfer?.files?.[0]
+  load(f)
+})
+
+$('preview').onclick=async()=>{
+  if (!zones.length || drag || busy) return
+  block(true);note('preparing')
+  try {
+    const blob=await core.encode(redacted(),source.w,source.h)
+    const bytes=await blob.arrayBuffer()
+    // Preview the same flattened PNG bytes supplied to both output actions.
+    const pixels=await core.png(new Uint8Array(bytes))
+    draw(pixels.data)
+    result={blob,bytes}
+    hand=false
+    idleNote()
+  } catch {note('failed',true)}
+  finally {block(false);layout()}
+}
+$('back').onclick=()=>{cancelDrag();result=null;draw();update();layout();idleNote()}
+$('save').onclick=async()=>{
+  if (busy || !result) return
+  const name='Inky.png'
+  block(true);note('saving')
+  try {
+    if (hosted) {
+      const response=await window.orca.files.saveAs({
+        suggestedName:name,mimeType:'image/png',data:result.bytes.slice(0)
+      })
+      if (response?.status==='saved') note('saved')
+      else if(response?.status==='cancelled') note('cancelled')
+      else note('saveError',true)
+    } else {
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(result.blob)
+      a.download=name
+      document.body.append(a)
+      try {a.click();note('download')}
+      finally {a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+    }
+  } catch {note('saveError',true)}
+  finally {block(false)}
+}
+$('copy').onclick=async()=>{
+  if (busy || !result) return
+  block(true);note('copying')
+  try {
+    await navigator.clipboard.write([new ClipboardItem({'image/png':result.blob})])
+    note('copied')
+  } catch {copyBlocked=true;note(canSave()?'blocked':'noSave',true)}
+  finally {block(false)}
+}
+$('verify').onclick=()=>{cancelDrag();verify()}
+$('done').onclick=()=>$('proof').close()
+window.addEventListener('pagehide',()=>{
+  $('yes').onclick=$('no').onclick=$('question').oncancel=null
+  $('question').close()
+  $('proof').close()
+  discard()
+})
+localize()
+if (!globalThis.CompressionStream || !globalThis.DecompressionStream) note('unsupported',true)
+if (surface==='editor' && window.orca?.document){
+  ;(async()=>{
+    try {
+      const doc=await window.orca.document.get()
+      if (doc.content?.kind!=='bytes') throw Error('format')
+      const type={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'}[String(doc.fileType||'').toLowerCase()]||''
+      load(new File([doc.content.bytes],'image.'+(doc.fileType||'png'),{type}))
+    } catch {note('format',true)}
+  })()
+}
+
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "manifestVersion": 2,
+  "id": "inky",
+  "name": "Inky",
+  "version": "1.0.0",
+  "description": "Local screenshot redaction for Orca: cover sensitive text with solid opaque fills or source-independent tiles, inspect byte-identical PNG output, zero uploads.",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "Inky sidebar panel in Orca covering sensitive screenshot lines with opaque fills"
+  },
+  "engines": { "orca": ">=1.4.246" },
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "capabilities": [],
+  "contributes": {
+    "panels": [
+      { "id": "inky", "title": "Inky", "icon": "edit", "entry": "index.html", "ui": "html" }
+    ],
+    "customEditors": [
+      {
+        "id": "inky-image",
+        "title": "Inky",
+        "extensions": [".png", ".jpg", ".jpeg", ".webp"],
+        "entry": "editor.html",
+        "contentKind": "bytes",
+        "priority": "default"
+      }
+    ]
+  }
+}
